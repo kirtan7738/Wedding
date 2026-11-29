@@ -1,10 +1,10 @@
 import wedding from '../content/wedding.js';
 
-/** Film title card: a small kicker in the other language (helper), the title, a gold flourish. */
+/** Film title card: a small kicker (English in both languages), the title, a gold flourish. */
 export default function SceneTitle({ n, kicker, children }) {
   return (
     <header className="scene-title">
-      <p className={`scene-kicker ${wedding.lang === 'en' ? 'gu' : 'latin'}`} data-reveal="cine">
+      <p className="scene-kicker latin" data-reveal="cine">
         <span className="scene-no">{String(n).padStart(2, '0')}</span>
         <span className="scene-kicker-text">{kicker}</span>
       </p>

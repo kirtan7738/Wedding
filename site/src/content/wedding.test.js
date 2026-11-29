@@ -80,8 +80,8 @@ describe('language (13 Nov): ગુજરાતી and English share every fact,
     expect(gu.copy.minutesLater('૩૦')).toBe('૩૦ મિનિટ પછી');
   });
 
-  it('English has no Gujarati script except deliberate bilingual touches', () => {
-    const allowed = ['langSwitch', 'langSwitchLabel', 'kickers', 'scratchHelper'];
+  it('English has no Gujarati script except the switch to Gujarati itself', () => {
+    const allowed = ['langSwitch'];
     const strip = JSON.stringify({ ...en, copy: Object.fromEntries(Object.entries(en.copy).filter(([k]) => !allowed.includes(k))) });
     expect(strip).not.toMatch(/[઀-૿]/);
   });

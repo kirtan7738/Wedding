@@ -140,6 +140,7 @@ const text = {
       musicOff: 'સંગીત બંધ કરો',
       ganeshAlt: 'શ્રી ગણેશ',
       kickers: { invitation: 'The Invitation', countdown: 'Counting the moments', moments: 'The Auspicious Hour', venue: 'The Venue' },
+      heroHeading: 'મંગલ પરિણય',
       langSwitch: 'English',
       langSwitchLabel: 'Switch to English',
     },
@@ -204,7 +205,7 @@ const text = {
         { key: 'year', label: 'Year', value: '2026', sub: 'Samvat 2083' },
       ],
       scratchHint: 'Scratch the gold to reveal the date',
-      scratchHelper: 'સોનું ઘસો',
+      scratchHelper: 'Swipe gently with your finger',
       scratchTile: 'Scratch',
       countdownLead: 'Until the auspicious hour',
       momentsTitle: 'The Auspicious Hour',
@@ -240,9 +241,11 @@ const text = {
       musicOn: 'Play music',
       musicOff: 'Pause music',
       ganeshAlt: 'Shri Ganesh',
-      kickers: { invitation: 'હરખનું તેડું', countdown: 'શુભ ઘડીની રાહ', moments: 'શુભ મુહૂર્ત', venue: 'શુભ સ્થળ' },
+      // English throughout (user, 29 Nov: no Gujarati wording in English mode); the switch keeps its own script
+      kickers: { invitation: 'A Joyful Invitation', countdown: 'Counting the Moments', moments: 'Ceremony Timings', venue: 'Where We Celebrate' },
+      heroHeading: 'Auspicious Wedding', // મંગલ પરિણય: mangal = auspicious, parinay = wedding
       langSwitch: 'ગુજરાતી',
-      langSwitchLabel: 'ગુજરાતીમાં જુઓ',
+      langSwitchLabel: 'View in Gujarati',
     },
     shareMessage: 'You are invited to the wedding of Princy ❀ Parthkumar 🌼\nSunday, 13/12/2026 · Atithi Party Plot, Petlad',
     og: {

@@ -15,9 +15,16 @@ export default function Hero() {
         <p className="hero-invocation" data-hero-lead>
           {wedding.invocation}
         </p>
-        <h1 className="hero-heading">
-          <NameLettering name="mangal" className="hero-mangal" />
-        </h1>
+        {/* Gujarati: the hand-lettered મંગલ પરિણય; English: the same words in English, set in type (user, 29 Nov) */}
+        {wedding.lang === 'en' ? (
+          <h1 className="hero-heading hero-heading--text">
+            <span className="hero-mangal hero-mangal--text">{wedding.copy.heroHeading}</span>
+          </h1>
+        ) : (
+          <h1 className="hero-heading">
+            <NameLettering name="mangal" className="hero-mangal" />
+          </h1>
+        )}
       </div>
       <div className="hero-bottom">
         <div className="hero-card">

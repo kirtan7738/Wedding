@@ -143,7 +143,7 @@ export function useOpening(worldRef) {
       letterbox: [...document.querySelectorAll('.letterbox')],
       hero,
       heroLead: hero ? [...hero.querySelectorAll('[data-hero-lead]')] : [],
-      heroMangal: hero?.querySelector('.hero-mangal svg'),
+      heroMangal: hero?.querySelector('.hero-mangal svg') || hero?.querySelector('.hero-mangal--text'),
       heroPrincy: hero?.querySelector('.hero-name--princy'),
       heroParth: hero?.querySelector('.hero-name--parth'),
       heroAmp: hero?.querySelector('.hero-amp'),

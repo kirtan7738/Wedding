@@ -629,6 +629,19 @@ html body { background: #f7efe2; color: var(--ink); }
 }
 .hero-invocation, .closing-end { color: #8a5a1c; }
 .hero-mangal { fill: var(--maroon); }
+/* English: the heading set in type, in the lettering's place and colour */
+.hero-heading--text { width: auto; }
+.hero-mangal--text {
+  display: block;
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-style: italic;
+  font-weight: 600;
+  font-size: clamp(1.7rem, 8vw, 2.3rem);
+  line-height: 1.1;
+  letter-spacing: 0.01em;
+  color: var(--maroon);
+  white-space: nowrap;
+}
 .hero-mangal .swash { fill: #a3192a; }
 .hero-top .lettering { filter: drop-shadow(0 0 8px rgb(255 250 240 / 0.95)); }
 .scroll-cue-line { background: linear-gradient(180deg, var(--maroon), transparent); }

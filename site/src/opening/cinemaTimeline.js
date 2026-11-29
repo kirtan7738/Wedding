@@ -73,7 +73,7 @@ export function buildStillsOpening({ el, fx, onCoverGone, onDone }) {
 
 export function heroIn(tl, el, at) {
   if (el.heroLead?.length) tl.fromTo(el.heroLead, { autoAlpha: 0, y: 12, filter: 'blur(8px)' }, { autoAlpha: 1, y: 0, filter: 'blur(0px)', duration: 0.9, stagger: 0.1, ease: 'power3.out' }, at - 0.3);
-  writeIn(tl, el.heroMangal, at, { draw: 0.75 });
+  nameIn(tl, el.heroMangal, at, { draw: 0.75 }); // lettering is pen-written; the English heading is inked in
   nameIn(tl, el.heroPrincy, at + 0.15, { draw: 0.85 });
   if (el.heroAmp) tl.fromTo(el.heroAmp, { scale: 0, autoAlpha: 0, rotate: -90 }, { scale: 1, autoAlpha: 1, rotate: 0, duration: 0.6, ease: 'back.out(2.5)' }, at + 0.9);
   nameIn(tl, el.heroParth, at + 0.45, { draw: 0.8 });
