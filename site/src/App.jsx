@@ -81,8 +81,27 @@ export default function App({ initialLang = null }) {
         ariaLabel={wedding.copy.langSwitchLabel}
         visible={state === 'open'}
         onToggle={() => {
+          // keep the guest's place (QA 29 Nov: it jumped back to the invitation). The sections remount; while the old ones
+          // are torn down the page is briefly only the hero tall and the browser clamps the scroll — so hold the height,
+          // then put the same section back at the same spot.
+          const main = document.querySelector('main');
+          const here = document.elementFromPoint(innerWidth / 2, innerHeight / 2)?.closest('section[id]');
+          const id = here?.id;
+          const at = here ? here.getBoundingClientRect().top : 0;
+          if (main) main.style.minHeight = `${main.offsetHeight}px`;
           chooseLang(lang === 'en' ? 'gu' : 'en');
-          requestAnimationFrame(() => window.dispatchEvent(new Event('resize'))); // ScrollTrigger re-measures
+          requestAnimationFrame(() =>
+            requestAnimationFrame(() => {
+              if (main) main.style.minHeight = '';
+              const el = id && document.getElementById(id);
+              if (el) {
+                const y = el.getBoundingClientRect().top + window.scrollY - at;
+                if (window.__lenis) window.__lenis.scrollTo(y, { immediate: true });
+                else window.scrollTo(0, y);
+              }
+              window.dispatchEvent(new Event('resize')); // ScrollTrigger re-measures
+            }),
+          );
         }}
       />
     </>

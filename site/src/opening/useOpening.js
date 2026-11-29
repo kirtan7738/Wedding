@@ -115,6 +115,7 @@ export function useOpening(worldRef) {
     player?.unlock();
     navigator.vibrate?.(15);
     setState('opening');
+    document.documentElement.classList.add('opening'); // a world that loads from now on starts on the couple's scene
     const t = tierRef.current;
     // phones (html.video-gate): the gate on screen *is* the opening video's first frame. A video still downloading gets
     // a moment more (the knock has already taken half a second); without it, the painted gate still pushes in.

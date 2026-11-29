@@ -29,13 +29,15 @@ export function useCinema(tier, worldRef) {
         worldRef.current = world;
         window.__world = world;
         const opened = html.classList.contains('opened');
+        // the guest already tapped (a painted-gate opening is under way while this loaded): wait on the couple's scene
+        const inside = opened || html.classList.contains('opening');
         // already opened this session → land straight on the couple's scene (no fly-in from the doors)
-        world.setOverride(opened ? 1 : 0);
+        world.setOverride(inside ? 1 : 0);
         if (opened) world.setOverride(null);
-        world.setDoor(opened ? 1 : 0);
-        world.setAmbient(opened ? 0.5 : 0.28); // a few petals drift past the doors while the guest reads the cover
-        if (opened) world.setShower(1); // the gods' flower shower over the couple
-        if (!opened) world.coverDrift = true;
+        world.setDoor(inside ? 1 : 0);
+        world.setAmbient(inside ? 0.5 : 0.28); // a few petals drift past the doors while the guest reads the cover
+        if (inside) world.setShower(1); // the gods' flower shower over the couple
+        if (!inside) world.coverDrift = true;
 
         // the names on the arch fade as soon as the guest starts scrolling (the hero copy scrolls up past them)
         const onScroll = () => {

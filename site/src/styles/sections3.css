@@ -243,6 +243,12 @@
 }
 .ticket.is-flipped .ticket-front { transform: rotateY(-180deg); }
 .ticket.is-flipped .ticket-back { transform: rotateY(0deg); }
+/* QA 29 Nov: Safari ignores backface-visibility on a face with overflow:hidden + rounded corners and showed the empty
+   map side over the ticket. Each face is also hidden outright while it faces away, swapping at the flip's midpoint. */
+.ticket-back { visibility: hidden; }
+.ticket.is-flipped .ticket-back { visibility: visible; }
+.ticket.is-flipped .ticket-front { visibility: hidden; }
+.ticket-face { transition: transform 0.9s cubic-bezier(0.65, 0, 0.35, 1), visibility 0s linear 0.45s; }
 .ticket-head {
   display: flex;
   align-items: center;

@@ -309,6 +309,10 @@ html, body { overflow-x: clip; }
   outline: none;
 }
 .hero-top { position: relative; width: 100%; }
+/* narrow phones: start the words below the language pill (top right) instead of beside it (QA 29 Nov) */
+@media (max-width: 440px) {
+  .hero { padding-top: calc(max(0.8rem, env(safe-area-inset-top)) + 3.6rem); }
+}
 .hero-top::before {
   content: '';
   position: absolute;
@@ -488,7 +492,7 @@ html, body { overflow-x: clip; }
 .btn--small { min-height: 48px; padding: 0.4rem 1.1rem; background: var(--ivory); color: var(--ink); font-weight: 500; }
 .btn--whatsapp { background: #1f9d55; color: #fff; box-shadow: 0 10px 26px rgb(0 0 0 / 0.45); }
 .btn-icon { width: 22px; height: 22px; fill: currentColor; }
-.btn-helper { font-size: 0.68rem; letter-spacing: 0.22em; text-transform: uppercase; opacity: 0.8; font-weight: 500; }
+.btn-helper { font-size: 0.72rem; letter-spacing: 0.22em; text-transform: uppercase; opacity: 0.8; font-weight: 500; }
 
 /* ------------------------------------------------------------------ chrome: progress + music */
 .progress {
