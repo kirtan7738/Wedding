@@ -15,10 +15,11 @@ export const OPENED_KEY = 'kankotri-opened';
 /**
  * Owns the cover → opening → open lifecycle.
  * - open() is idempotent and does the gesture-bound work synchronously (audio unlock, haptic).
- * - The painted opening video (videoOpening) plays when it is already downloaded (fetched in the background while the
- *   guest looks at the gate). Otherwise: with the cinema world ready, the doors open and the camera flies in
- *   (cinemaTimeline); else the pre-rendered door still pushes in with 2D petals; reduced motion gets a cross-fade.
- *   Never a wait.
+ * - Phones (html.video-gate): the gate is the opening video's first frame; the tap plays the video (videoOpening),
+ *   downloaded in the background while the guest looks at the gate (a little more time is given if it is nearly there).
+ *   Without it the same painted gate pushes in (stills opening), so the guest never sees a second, different gate.
+ * - Wide screens: with the cinema world ready, the doors open and the camera flies in (cinemaTimeline); else the
+ *   pre-rendered door still pushes in with 2D petals. Reduced motion gets a cross-fade everywhere.
  */
 export function useOpening(worldRef) {
   const refs = {
@@ -31,6 +32,7 @@ export function useOpening(worldRef) {
     video: useRef(null),
   };
   const videoUrl = useRef(null); // object URL of the downloaded opening video
+  const videoPending = useRef(null); // its download, while in flight
   const [state, setState] = useState('cover');
   const [tier, setTier] = useState(null);
   const [player, setPlayer] = useState(null);
@@ -63,8 +65,9 @@ export function useOpening(worldRef) {
     sfxRef.current = createSfx({ getContext: () => p.context(), shehnaiSrc: wedding.music.shehnai });
     setPlayer(p);
     const idle = window.requestIdleCallback || ((cb) => setTimeout(cb, 1200));
+    // the opening video goes first (a phone's gate is its first frame), the rest when the page is idle
+    if (!openedRef.current && html.classList.contains('video-gate')) videoPending.current = prepareVideo(videoUrl, refs.video);
     idle(() => {
-      if (!reduced && !openedRef.current) prepareVideo(videoUrl, refs.video);
       p.preload();
       sfxRef.current?.preload();
       preloadConfetti();
@@ -109,16 +112,26 @@ export function useOpening(worldRef) {
     if (openedRef.current) return;
     openedRef.current = true;
     window.__openCount = (window.__openCount || 0) + 1;
-    // the song jumps on the beat so its first verse lands as the camera reaches the couple
-    const t = tierRef.current;
-    const video = t !== 'static' && videoUrl.current ? attachVideo(refs.video.current, videoUrl.current) : null;
     player?.unlock();
+    navigator.vibrate?.(15);
+    setState('opening');
+    const t = tierRef.current;
+    // phones (html.video-gate): the gate on screen *is* the opening video's first frame. A video still downloading gets
+    // a moment more (the knock has already taken half a second); without it, the painted gate still pushes in.
+    const gate = t !== 'static' && document.documentElement.classList.contains('video-gate');
+    const pending = gate && !videoUrl.current ? videoPending.current : null;
+    if (pending) Promise.race([pending, new Promise((r) => setTimeout(r, 1500))]).then(() => run(t, gate));
+    else run(t, gate);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [player, finish, release, worldRef]);
+
+  const run = (t, gate) => {
+    const video = gate && videoUrl.current ? attachVideo(refs.video.current, videoUrl.current) : null;
     // the creak (+ shehnai) with the doors: in the video they start to swing about a second in
     if (video) setTimeout(() => sfxRef.current?.door(), 900);
     else sfxRef.current?.door();
-    player?.cue({ arriveIn: t === 'static' ? 0.8 : video ? VIDEO_ARRIVE : 3.9 }); // the first verse lands with the camera
-    navigator.vibrate?.(15);
-    setState('opening');
+    // the song jumps on the beat so its first verse lands as the camera reaches the couple
+    player?.cue({ arriveIn: t === 'static' ? 0.8 : video ? VIDEO_ARRIVE : 3.9 });
 
     const hero = document.getElementById('hero');
     const cover = refs.cover.current;
@@ -140,11 +153,12 @@ export function useOpening(worldRef) {
       return;
     }
     const world = worldRef?.current;
+    let flat = false; // the painted-still opening: petals and glow in 2D, over the still
     const fx = {
       burst: () => {
         if (skippedRef.current) return; // skip means skip: no cannon over the invitation
         window.__burstCount = (window.__burstCount || 0) + 1;
-        if (world) world.storm();
+        if (world && !flat) world.storm();
         else fxRef.current?.burst();
       },
       shower: (v) => world?.setShower(v),
@@ -158,14 +172,21 @@ export function useOpening(worldRef) {
     ambientRef.current = fx.ambient;
     const fallback = () => {
       try {
-        if (world) {
+        if (world && !gate) {
           window.__fxMode = '3d';
           tlRef.current = buildCinemaOpening({ world, el, fx, onDone: finish, onCoverGone: release });
-        } else {
-          fxRef.current = create2DFx({ canvas: refs.petals.current, goldCanvas: refs.gold.current, sealEl: null, glowEl: refs.glow.current });
-          window.__fxMode = '2d';
-          tlRef.current = buildStillsOpening({ el, fx, onDone: finish, onCoverGone: release });
+          return;
         }
+        // the painted gate pushes in; behind it the world (if any) waits on the couple's scene
+        flat = true;
+        if (world) {
+          world.coverDrift = false;
+          world.setDoor(1);
+          world.setOverride(1);
+        }
+        fxRef.current = create2DFx({ canvas: refs.petals.current, goldCanvas: refs.gold.current, sealEl: null, glowEl: refs.glow.current });
+        window.__fxMode = '2d';
+        tlRef.current = buildStillsOpening({ el, fx, onDone: finish, onCoverGone: release });
       } catch (err) {
         console.warn('opening: falling back to static', err);
         tlRef.current = buildStaticOpening({ el, onDone: finish });
@@ -174,20 +195,21 @@ export function useOpening(worldRef) {
     if (video) {
       if (!world) fxRef.current = create2DFx({ canvas: refs.petals.current, goldCanvas: refs.gold.current, sealEl: null, glowEl: refs.glow.current });
       window.__fxMode = 'video';
-      video.currentTime = 0;
+      if (video.currentTime > 0) video.currentTime = 0;
       const tl = buildVideoOpening({ video, stage: refs.stage.current, world, el, fx, onDone: finish, onCoverGone: release });
       tlRef.current = tl;
       Promise.resolve(video.play()).catch((err) => {
-        // the browser refused to play it: the doors and flight as before
-        console.warn('opening video: not playable, using the 3D opening', err);
+        // the browser refused to play it: the painted gate pushes in instead
+        console.warn('opening video: not playable, using the still opening', err);
         tl.kill();
         if (refs.stage.current) refs.stage.current.style.visibility = 'hidden';
+        if (el.coverStill) el.coverStill.style.visibility = '';
         fallback();
       });
       return;
     }
     fallback();
-  }, [player, finish, release, worldRef]);
+  };
 
   // Replay a tap that landed on the cover before the app was listening (index.html head script).
   useEffect(() => {
@@ -226,17 +248,11 @@ export function useOpening(worldRef) {
  * Skipped on Data Saver and 2G. Mobile Safari won't buffer a <video> ahead of a play(), so it is fetched as a blob.
  */
 function prepareVideo(urlRef, videoRef) {
-  const c = navigator.connection;
-  if (c?.saveData || /(^|-)2g$/.test(c?.effectiveType || '')) return;
-  // tests of the 3D / 2D openings (and ?video=0 when tuning) turn the video off
-  try {
-    if (localStorage.getItem('kankotri-no-video') || new URLSearchParams(location.search).get('video') === '0') return;
-  } catch {
-    /* private mode: play it */
-  }
+  // html.video-gate (index.html) already rules out wide screens, reduced motion, Data Saver and the tests' off-switch
+  if (/(^|-)2g$/.test(navigator.connection?.effectiveType || '')) return null;
   const probe = document.createElement('video');
-  if (!probe.canPlayType('video/mp4; codecs="avc1.640028"')) return;
-  fetch(VIDEO_SRC)
+  if (!probe.canPlayType('video/mp4; codecs="avc1.640028"')) return null;
+  return fetch(VIDEO_SRC)
     .then((r) => (r.ok ? r.blob() : null))
     .then((blob) => {
       if (!blob) return;

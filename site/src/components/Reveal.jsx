@@ -35,7 +35,10 @@ export default function Reveal({ as: Tag = 'section', id, className = '', childr
           let delay = 0;
           for (const [variant, els] of groups) {
             const { from, to } = revealTween(reduced, variant);
-            gsap.fromTo(els, from, { ...to, delay, clearProps: 'transform,clipPath' });
+            // tagged as it starts, so when GSAP clears its inline transform at the end the stylesheet's waiting offset
+            // (translateY 20px) no longer applies — before (user, 29 Nov) every line dropped 20 px after settling
+            const shown = () => els.forEach((e) => e.classList.add('is-revealed'));
+            gsap.fromTo(els, from, { ...to, delay, clearProps: 'transform,clipPath', onStart: shown, onComplete: shown });
             if (!reduced) delay += 0.12; // reduced motion: everything at once, no choreography
           }
           el.dataset.revealed = 'true';

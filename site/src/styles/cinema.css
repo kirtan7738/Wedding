@@ -54,7 +54,8 @@ html:not(.js) .world, html.stills .world { display: none; }
   position: fixed;
   left: 0;
   right: 0;
-  height: 11svh;
+  /* at least the strip a 9:16 frame leaves on a tall phone, so the video's last frame meets the live scene unseen */
+  height: max(11svh, calc((100svh - 177.78vw) / 2 + 2px));
   z-index: 38;
   background: #000;
   transform: scaleY(0);
@@ -89,7 +90,8 @@ html:not(.js) .cover, html.opened .cover { display: none; }
   inset: 0;
   background: url('/img/shots/cover.webp') center 50% / cover no-repeat;
 }
-html.cinema .cover-still { opacity: 0; }
+/* phones keep the painted still: it is the opening video's first frame (one gate, user 29 Nov) */
+html.cinema:not(.video-gate) .cover-still { opacity: 0; }
 .cover-shade {
   position: absolute;
   inset: 0;
@@ -173,12 +175,13 @@ html.cinema .cover-still { opacity: 0; }
 html.pending-open .cta { transform: scale(0.97); filter: brightness(0.9); }
 
 /* ------------------------------------------------------------------ opening video (gate → doors → the couple)
-   9:16, fitted inside the screen: on tall phones the letterbox bars (11svh) cover the strips above and below, on wide
-   screens it plays pillarboxed. The glow covers the pass through the doorway (driven by the video's clock). */
+   Phones only. Under the cover (its words fade over the moving picture), above the 3D world. The 9:16 frame is
+   contained and scaled from JS: it starts exactly as the cover still fills the screen and ends as the live scene frames
+   it. The glow covers the pass through the doorway (driven by the video's clock). */
 .opening-stage {
   position: fixed;
   inset: 0;
-  z-index: 37;
+  z-index: 34;
   display: grid;
   place-items: center;
   background: #0e0906;
@@ -186,7 +189,7 @@ html.pending-open .cta { transform: scale(0.97); filter: brightness(0.9); }
   visibility: hidden;
   pointer-events: none;
 }
-.opening-stage video { width: 100%; height: 100%; object-fit: contain; }
+.opening-stage video { width: 100%; height: 100%; object-fit: contain; transform-origin: 50% 50%; }
 .opening-stage-glow {
   position: absolute;
   inset: 0;

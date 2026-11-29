@@ -29,6 +29,12 @@
           document.documentElement.classList.add('lang-stored', 'lang-gu');
           document.documentElement.lang = 'gu';
         }
+        // phones: the gate is the opening video's first frame (not on wide screens, reduced motion, Data Saver, or in
+        // the tests of the 3D/2D openings)
+        var c = navigator.connection;
+        if (matchMedia('(max-aspect-ratio: 3/4)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches &&
+            !(c && c.saveData) && !localStorage.getItem('kankotri-no-video') && !/[?&]video=0/.test(location.search))
+          document.documentElement.classList.add('video-gate');
       } catch (e) {}
       // Fail-safe only on a real failure (script load error) or a very late boot — never on a merely slow network.
       var failSafe = function () {

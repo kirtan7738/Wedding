@@ -34,6 +34,11 @@ body {
   opacity: 0;
   transform: translateY(20px);
 }
+/* once revealed it rests where it belongs (GSAP clears its own transform when the reveal ends) */
+.js [data-reveal].is-revealed {
+  opacity: 1;
+  transform: none;
+}
 @media (prefers-reduced-motion: reduce) {
   .js [data-reveal] {
     transform: none;

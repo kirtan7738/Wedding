@@ -91,7 +91,10 @@ test.describe('the painted opening video', () => {
     await page.waitForFunction(() => document.querySelector('.opening-stage video')?.src?.startsWith('blob:'), null, { timeout: 20_000 });
     await cta.click();
     await page.waitForFunction(() => window.__fxMode === 'video');
-    await expect(page.locator('.opening-stage')).toBeHidden({ timeout: 15_000 });
+    // one gate: the video takes over from the painted still on the same frame
+    await page.waitForFunction(() => getComputedStyle(document.querySelector('.opening-stage')).visibility === 'visible', null, { timeout: 5000 });
+    await page.waitForFunction(() => document.documentElement.classList.contains('opened'), null, { timeout: 15_000 });
+    await expect(page.locator('.opening-stage')).toHaveCount(0);
     await heroVisible(page);
     expect(await scrollLocked(page)).toBe(false);
   });
