@@ -657,7 +657,9 @@ html body { background: #f7efe2; color: var(--ink); }
   opacity: calc(var(--veil, 0) * 0.8);
   background: radial-gradient(120% 90% at 50% 50%, #fbf6ec 0%, #f7efe2 70%, #efe3cf 100%);
 }
-html:not(.js) .film-veil, html.stills .film-veil { opacity: 0.72; }
+/* stills: the same scroll-linked veil (clear on the hero); without JS it can't follow the scroll, so it stays on */
+html.stills .film-veil { opacity: calc(var(--veil, 0) * 0.72); }
+html:not(.js) .film-veil { opacity: 0.72; }
 html.stills #hero, html:not(.js) #hero { position: relative; z-index: 2; }
 
 /* hero: the garden stays fully visible; the date sits on a small ivory cartouche instead of a full-width wash */

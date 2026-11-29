@@ -12,6 +12,21 @@ export function useCinema(tier, worldRef) {
   const canvasRef = useRef(null);
   const [ready, setReady] = useState(false);
 
+  // For every tier, 3D or stills (user, 29 Nov: "when I reach the home screen it becomes blur / low opacity" — the stills
+  // page had a fixed 72 % veil over the hero): the names on the arch fade as soon as the guest starts scrolling, and
+  // past the hero an ivory veil settles over the scene so every section reads cleanly. At the hero it is clear.
+  useEffect(() => {
+    const html = document.documentElement;
+    const onScroll = () => {
+      const vh = window.innerHeight;
+      html.style.setProperty('--nv', String(Math.max(0, 1 - window.scrollY / (vh * 0.22))));
+      html.style.setProperty('--veil', String(Math.min(1, Math.max(0, (window.scrollY - vh * 0.35) / (vh * 0.5)))));
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
   useEffect(() => {
     if (!tier) return undefined;
     const html = document.documentElement;
@@ -39,15 +54,6 @@ export function useCinema(tier, worldRef) {
         if (inside) world.setShower(1); // the gods' flower shower over the couple
         if (!inside) world.coverDrift = true;
 
-        // the names on the arch fade as soon as the guest starts scrolling (the hero copy scrolls up past them)
-        const onScroll = () => {
-          const vh = window.innerHeight;
-          html.style.setProperty('--nv', String(Math.max(0, 1 - window.scrollY / (vh * 0.22))));
-          // past the hero, an ivory veil settles over the (now still) mandap so every section reads cleanly
-          html.style.setProperty('--veil', String(Math.min(1, Math.max(0, (window.scrollY - vh * 0.35) / (vh * 0.5)))));
-        };
-        window.addEventListener('scroll', onScroll, { passive: true });
-        onScroll();
         // tap anywhere on the page (not on a control) → petals burst from that spot
         const onTap = (e) => {
           if (!html.classList.contains('opened')) return;
@@ -72,7 +78,6 @@ export function useCinema(tier, worldRef) {
           setReady(true);
         });
         cleanup = () => {
-          window.removeEventListener('scroll', onScroll);
           window.removeEventListener('pointerdown', onTap);
           window.removeEventListener('kk-celebrate', onCelebrate);
           document.removeEventListener('visibilitychange', onVis);
