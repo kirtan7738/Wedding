@@ -12,3 +12,7 @@ research/screens/
 *.log
 site/.scratch/
 site/public/benchmarks/
+# opening video working files (Flow uploads, keyframes, raw downloads, edits); the site's own copy is site/public/video/
+/video/
+/FLOW-VIDEO/
+/Camera_*.mp4

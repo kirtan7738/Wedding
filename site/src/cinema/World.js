@@ -394,7 +394,7 @@ export async function createWorld(canvas, { tier = 'high', photoUrl, ganeshUrl }
       u.uCenter.value.copy(handTmp);
       u.uDir.value.set(...m.userData.layer.divine.pour);
       u.uTime.value = time;
-      u.uDensity.value = smooth(0.85, 1.0, t) * (1 - smooth(1.6, 2.4, t));
+      u.uDensity.value = (state.pour ?? 1) * smooth(0.85, 1.0, t) * (1 - smooth(1.6, 2.4, t));
     }
     renderer.render(scene, camera);
 
@@ -462,6 +462,10 @@ export async function createWorld(canvas, { tier = 'high', photoUrl, ganeshUrl }
     },
     setShower(v) {
       state.shower = v;
+    },
+    /** The gods' two petal streams (0–1, default 1): held back for the video keyframes and the video hand-over. */
+    setPour(v) {
+      state.pour = v;
     },
     setAmbient(v) {
       state.ambient = v;

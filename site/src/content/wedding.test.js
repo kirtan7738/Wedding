@@ -1,6 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import wedding, { setLang, buildContent, LANGS } from './wedding.js';
 
+// the site opens in English (29 Nov); these checks read the Gujarati text
+setLang('gu');
+
 describe('wedding content', () => {
   const all = JSON.stringify(wedding);
 
@@ -83,11 +86,14 @@ describe('language (13 Nov): ગુજરાતી and English share every fact,
     expect(strip).not.toMatch(/[઀-૿]/);
   });
 
-  it('setLang() refills the live object in place, and falls back to Gujarati', () => {
+  it('setLang() refills the live object in place, and falls back to English', () => {
     const ref = wedding;
     expect(setLang('en')).toBe('en');
     expect(ref.coverTitle).toBe('Shubh Lagna');
-    expect(setLang('xx')).toBe('gu');
+    expect(setLang('gu')).toBe('gu');
     expect(ref.coverTitle).toBe('શુભ લગ્ન');
+    expect(setLang('xx')).toBe('en');
+    expect(ref.coverTitle).toBe('Shubh Lagna');
+    setLang('gu');
   });
 });

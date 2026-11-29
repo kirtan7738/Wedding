@@ -71,7 +71,7 @@ export function buildStillsOpening({ el, fx, onCoverGone, onDone }) {
   return tl;
 }
 
-function heroIn(tl, el, at) {
+export function heroIn(tl, el, at) {
   if (el.heroLead?.length) tl.fromTo(el.heroLead, { autoAlpha: 0, y: 12, filter: 'blur(8px)' }, { autoAlpha: 1, y: 0, filter: 'blur(0px)', duration: 0.9, stagger: 0.1, ease: 'power3.out' }, at - 0.3);
   writeIn(tl, el.heroMangal, at, { draw: 0.75 });
   nameIn(tl, el.heroPrincy, at + 0.15, { draw: 0.85 });

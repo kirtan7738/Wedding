@@ -77,3 +77,32 @@ test('returning in the same session (back button) skips the cover', async ({ pag
   await expect(page.locator('.cover')).toBeHidden();
   expect(await scrollLocked(page)).toBe(false);
 });
+
+test.describe('the painted opening video', () => {
+  // a first-time guest: English, video on
+  test.use({ storageState: { cookies: [], origins: [] } });
+  test.beforeEach(({}, info) => test.skip(info.project.name !== 'm390', 'one device is enough'));
+
+  test('first visit is in English; the knock plays the video and lands on the invitation', async ({ page }) => {
+    await page.goto('/');
+    expect(await page.evaluate(() => document.documentElement.lang)).toBe('en');
+    const cta = page.getByRole('button', { name: /Open the doors/ });
+    await expect(cta).toBeVisible();
+    await page.waitForFunction(() => document.querySelector('.opening-stage video')?.src?.startsWith('blob:'), null, { timeout: 20_000 });
+    await cta.click();
+    await page.waitForFunction(() => window.__fxMode === 'video');
+    await expect(page.locator('.opening-stage')).toBeHidden({ timeout: 15_000 });
+    await heroVisible(page);
+    expect(await scrollLocked(page)).toBe(false);
+  });
+
+  test('skip during the video jumps straight to the invitation', async ({ page }) => {
+    await page.goto('/');
+    await page.waitForFunction(() => document.querySelector('.opening-stage video')?.src?.startsWith('blob:'), null, { timeout: 20_000 });
+    await page.getByRole('button', { name: /Open the doors/ }).click();
+    await page.waitForFunction(() => window.__fxMode === 'video');
+    await page.getByRole('button', { name: /Skip/ }).click();
+    await expect(page.locator('.opening-stage')).toBeHidden({ timeout: 3000 });
+    await heroVisible(page);
+  });
+});

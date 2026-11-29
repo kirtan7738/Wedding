@@ -1,6 +1,9 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { render, screen, cleanup, act } from '@testing-library/react';
 import Countdown from './Countdown.jsx';
+import { setLang } from '../content/wedding.js';
+
+setLang('gu'); // the site opens in English (29 Nov); these checks read the Gujarati countdown
 
 afterEach(cleanup);
 const at = (iso) => () => Date.parse(iso);

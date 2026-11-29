@@ -8,7 +8,7 @@ test.describe('content is readable without JavaScript', () => {
     await page.goto('/');
     await expect(page.locator('#invitation')).toBeVisible();
     await expect(page.locator('#moments')).toBeVisible();
-    await expect(page.getByText('હસ્ત મેળાપ').first()).toBeVisible();
+    await expect(page.getByText('Hast Melap').first()).toBeVisible(); // the prerender is English (the default)
     expect(await opacity(page, '#moments')).toBe('1');
   });
 });

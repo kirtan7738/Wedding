@@ -1,8 +1,7 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import SvgDefs from './components/SvgDefs.jsx';
 import Cover from './components/Cover.jsx';
-import IntroEnvelope from './components/IntroEnvelope.jsx';
-import LanguageGate, { LangToggle } from './components/LanguageGate.jsx';
+import { LangToggle } from './components/LangToggle.jsx';
 import wedding, { setLang, saveLang } from './content/wedding.js';
 import OpeningLayer from './components/OpeningLayer.jsx';
 import SkipButton from './components/SkipButton.jsx';
@@ -25,18 +24,9 @@ import { useCinema } from './cinema/useCinema.js';
  */
 export default function App({ initialLang = null }) {
   useEffect(() => initScroll(), []);
-  // Language (user, 13 Nov): null until chosen — the server and first client render always include the gate (hidden by
-  // CSS when a choice is already stored), so hydration matches; a stored choice or a same-session return skips it.
-  const [lang, setLangState] = useState(null);
-  const [gate, setGate] = useState(true);
-  useEffect(() => {
-    const l = initialLang || (document.documentElement.classList.contains('opened') ? 'gu' : null);
-    if (l) {
-      setLangState(l);
-      setGate(false);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  // Language (user, 29 Nov): no choose-language screen — the site opens in English (or the guest's earlier choice);
+  // the pill switches it once the doors are open. Gujarati is a fresh client render (main.jsx), so hydration matches.
+  const [lang, setLangState] = useState(initialLang || 'en');
   const chooseLang = (l) => {
     const used = setLang(l); // refill the content before React re-renders
     saveLang(used);
@@ -48,9 +38,8 @@ export default function App({ initialLang = null }) {
   };
   const worldRef = useRef(null);
   const opening = useOpening(worldRef);
-  const { refs, state, tier, player, sfx, open, knock, knocked, skip } = opening;
+  const { refs, state, tier, player, open, knock, knocked, skip } = opening;
   const { canvasRef } = useCinema(tier, worldRef);
-  const [introDone, setIntroDone] = useState(false);
 
   return (
     <>
@@ -59,33 +48,24 @@ export default function App({ initialLang = null }) {
       <div className="film-veil" aria-hidden="true" />
       <div className="film-vignette" aria-hidden="true" />
       <div className="film-grain" aria-hidden="true" />
-      {gate && (
-        <LanguageGate
-          onPick={(l) => {
-            chooseLang(l);
-            player?.start({ intro: true }); // the first tap: the song's intro begins and waits for the doors
-          }}
-          onDone={() => setGate(false)}
-        />
-      )}
+      {/* the first screen is the haveli gate (user, 29 Nov: no box, no language screen). One tap on the kadi knocks
+          twice, starts the song (its first sung line lands with the camera) and swings the doors. */}
       {state !== 'open' && <Cover refs={refs} onOpen={open} onKnock={knock} knocked={knocked} opening={state === 'opening'} />}
-      {state === 'cover' && !introDone && <IntroEnvelope worldRef={worldRef} onBegin={() => {
-            player?.start({ intro: true }); // the song's intro begins on the envelope tap and waits for the doors
-            sfx.current?.intro();
-          }} onDone={() => {
-            setIntroDone(true);
-            // the doors open on their own (user, 13 Nov): half a second on the gate, then the brass knocker knocks twice and
-            // they swing. A guest who knocks sooner simply goes sooner (knock() runs once).
-            setTimeout(() => knock(), 500);
-          }} />}
+      {/* the painted opening video (gate → doors → the couple); its source is set once it has downloaded */}
+      {state !== 'open' && (
+        <div className="opening-stage" ref={refs.stage} aria-hidden="true">
+          <video ref={refs.video} muted playsInline preload="auto" disablePictureInPicture disableRemotePlayback />
+          <span className="opening-stage-glow" />
+        </div>
+      )}
       <OpeningLayer refs={refs} tier={tier} />
       <div className="letterbox letterbox--top" aria-hidden="true" />
       <div className="letterbox letterbox--bottom" aria-hidden="true" />
       {state === 'opening' && <SkipButton onSkip={skip} />}
-      <main className={`${lang === 'en' ? 'en' : 'gu'} film`} lang={lang || 'gu'}>
+      <main className={`${lang === 'en' ? 'en' : 'gu'} film`} lang={lang}>
         <Hero />
         {/* switching language later remounts these so their reveals re-arm (the hero keeps its opening styles) */}
-        <Fragment key={lang || 'gu'}>
+        <Fragment key={lang}>
           <Invitation />
           <Countdown />
           <Moments />
@@ -96,17 +76,15 @@ export default function App({ initialLang = null }) {
       </main>
       <ScrollProgress />
       <MusicPill player={player} visible={state !== 'cover'} />
-      {lang && (
-        <LangToggle
-          label={wedding.copy.langSwitch}
-          ariaLabel={wedding.copy.langSwitchLabel}
-          visible={state === 'open'}
-          onToggle={() => {
-            chooseLang(lang === 'en' ? 'gu' : 'en');
-            requestAnimationFrame(() => window.dispatchEvent(new Event('resize'))); // ScrollTrigger re-measures
-          }}
-        />
-      )}
+      <LangToggle
+        label={wedding.copy.langSwitch}
+        ariaLabel={wedding.copy.langSwitchLabel}
+        visible={state === 'open'}
+        onToggle={() => {
+          chooseLang(lang === 'en' ? 'gu' : 'en');
+          requestAnimationFrame(() => window.dispatchEvent(new Event('resize'))); // ScrollTrigger re-measures
+        }}
+      />
     </>
   );
 }

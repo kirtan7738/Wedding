@@ -6,6 +6,7 @@ import { createSfx } from '../lib/sfx.js';
 import { detectTier } from '../lib/tier.js';
 import { buildStaticOpening } from './timeline.js';
 import { buildCinemaOpening, buildStillsOpening } from './cinemaTimeline.js';
+import { buildVideoOpening, VIDEO_SRC, VIDEO_ARRIVE } from './videoOpening.js';
 import { create2DFx } from './fx2d.js';
 import { preloadConfetti } from '../fx/goldBurst2D.js';
 
@@ -14,8 +15,10 @@ export const OPENED_KEY = 'kankotri-opened';
 /**
  * Owns the cover → opening → open lifecycle.
  * - open() is idempotent and does the gesture-bound work synchronously (audio unlock, haptic).
- * - With the cinema world ready, the doors open and the camera flies in (cinemaTimeline); otherwise the
- *   pre-rendered door still pushes in with 2D petals; reduced motion gets a cross-fade. Never a wait.
+ * - The painted opening video (videoOpening) plays when it is already downloaded (fetched in the background while the
+ *   guest looks at the gate). Otherwise: with the cinema world ready, the doors open and the camera flies in
+ *   (cinemaTimeline); else the pre-rendered door still pushes in with 2D petals; reduced motion gets a cross-fade.
+ *   Never a wait.
  */
 export function useOpening(worldRef) {
   const refs = {
@@ -24,7 +27,10 @@ export function useOpening(worldRef) {
     glow: useRef(null),
     petals: useRef(null),
     gold: useRef(null),
+    stage: useRef(null),
+    video: useRef(null),
   };
+  const videoUrl = useRef(null); // object URL of the downloaded opening video
   const [state, setState] = useState('cover');
   const [tier, setTier] = useState(null);
   const [player, setPlayer] = useState(null);
@@ -58,6 +64,7 @@ export function useOpening(worldRef) {
     setPlayer(p);
     const idle = window.requestIdleCallback || ((cb) => setTimeout(cb, 1200));
     idle(() => {
+      if (!reduced && !openedRef.current) prepareVideo(videoUrl, refs.video);
       p.preload();
       sfxRef.current?.preload();
       preloadConfetti();
@@ -65,6 +72,7 @@ export function useOpening(worldRef) {
     const detach = attachVisibilityPause(p);
     return () => {
       detach();
+      if (videoUrl.current) URL.revokeObjectURL(videoUrl.current);
       p.destroy();
       tlRef.current?.kill();
       fxRef.current?.destroy?.();
@@ -101,10 +109,14 @@ export function useOpening(worldRef) {
     if (openedRef.current) return;
     openedRef.current = true;
     window.__openCount = (window.__openCount || 0) + 1;
-    // doors: creak (+ shehnai) now; the song jumps on the beat so its first verse lands with the camera
+    // the song jumps on the beat so its first verse lands as the camera reaches the couple
+    const t = tierRef.current;
+    const video = t !== 'static' && videoUrl.current ? attachVideo(refs.video.current, videoUrl.current) : null;
     player?.unlock();
-    sfxRef.current?.door();
-    player?.cue({ arriveIn: tierRef.current === 'static' ? 0.8 : 3.9 }); // the first verse lands with the camera
+    // the creak (+ shehnai) with the doors: in the video they start to swing about a second in
+    if (video) setTimeout(() => sfxRef.current?.door(), 900);
+    else sfxRef.current?.door();
+    player?.cue({ arriveIn: t === 'static' ? 0.8 : video ? VIDEO_ARRIVE : 3.9 }); // the first verse lands with the camera
     navigator.vibrate?.(15);
     setState('opening');
 
@@ -123,7 +135,6 @@ export function useOpening(worldRef) {
       heroAmp: hero?.querySelector('.hero-amp'),
       heroDetails: hero ? [...hero.querySelectorAll('[data-hero-detail]')] : [],
     };
-    const t = tierRef.current;
     if (t === 'static') {
       tlRef.current = buildStaticOpening({ el, onDone: finish });
       return;
@@ -145,19 +156,37 @@ export function useOpening(worldRef) {
       },
     };
     ambientRef.current = fx.ambient;
-    try {
-      if (world) {
-        window.__fxMode = '3d';
-        tlRef.current = buildCinemaOpening({ world, el, fx, onDone: finish, onCoverGone: release });
-      } else {
-        fxRef.current = create2DFx({ canvas: refs.petals.current, goldCanvas: refs.gold.current, sealEl: null, glowEl: refs.glow.current });
-        window.__fxMode = '2d';
-        tlRef.current = buildStillsOpening({ el, fx, onDone: finish, onCoverGone: release });
+    const fallback = () => {
+      try {
+        if (world) {
+          window.__fxMode = '3d';
+          tlRef.current = buildCinemaOpening({ world, el, fx, onDone: finish, onCoverGone: release });
+        } else {
+          fxRef.current = create2DFx({ canvas: refs.petals.current, goldCanvas: refs.gold.current, sealEl: null, glowEl: refs.glow.current });
+          window.__fxMode = '2d';
+          tlRef.current = buildStillsOpening({ el, fx, onDone: finish, onCoverGone: release });
+        }
+      } catch (err) {
+        console.warn('opening: falling back to static', err);
+        tlRef.current = buildStaticOpening({ el, onDone: finish });
       }
-    } catch (err) {
-      console.warn('opening: falling back to static', err);
-      tlRef.current = buildStaticOpening({ el, onDone: finish });
+    };
+    if (video) {
+      if (!world) fxRef.current = create2DFx({ canvas: refs.petals.current, goldCanvas: refs.gold.current, sealEl: null, glowEl: refs.glow.current });
+      window.__fxMode = 'video';
+      video.currentTime = 0;
+      const tl = buildVideoOpening({ video, stage: refs.stage.current, world, el, fx, onDone: finish, onCoverGone: release });
+      tlRef.current = tl;
+      Promise.resolve(video.play()).catch((err) => {
+        // the browser refused to play it: the doors and flight as before
+        console.warn('opening video: not playable, using the 3D opening', err);
+        tl.kill();
+        if (refs.stage.current) refs.stage.current.style.visibility = 'hidden';
+        fallback();
+      });
+      return;
     }
+    fallback();
   }, [player, finish, release, worldRef]);
 
   // Replay a tap that landed on the cover before the app was listening (index.html head script).
@@ -190,4 +219,40 @@ export function useOpening(worldRef) {
   }, []);
 
   return { refs, state, tier, player, sfx: sfxRef, open, knock, knocked, skip, fxRef };
+}
+
+/**
+ * Download the opening video in the background (it must be fully local before the tap: a guest never waits for it).
+ * Skipped on Data Saver and 2G. Mobile Safari won't buffer a <video> ahead of a play(), so it is fetched as a blob.
+ */
+function prepareVideo(urlRef, videoRef) {
+  const c = navigator.connection;
+  if (c?.saveData || /(^|-)2g$/.test(c?.effectiveType || '')) return;
+  // tests of the 3D / 2D openings (and ?video=0 when tuning) turn the video off
+  try {
+    if (localStorage.getItem('kankotri-no-video') || new URLSearchParams(location.search).get('video') === '0') return;
+  } catch {
+    /* private mode: play it */
+  }
+  const probe = document.createElement('video');
+  if (!probe.canPlayType('video/mp4; codecs="avc1.640028"')) return;
+  fetch(VIDEO_SRC)
+    .then((r) => (r.ok ? r.blob() : null))
+    .then((blob) => {
+      if (!blob) return;
+      urlRef.current = URL.createObjectURL(blob);
+      attachVideo(videoRef.current, urlRef.current);
+    })
+    .catch(() => {});
+}
+
+function attachVideo(video, url) {
+  if (!video || !url) return null;
+  video.muted = true; // React doesn't reliably render the muted attribute; autoplay needs it
+  video.playsInline = true;
+  if (video.src !== url) {
+    video.src = url;
+    video.load();
+  }
+  return video;
 }

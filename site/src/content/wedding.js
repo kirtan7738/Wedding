@@ -272,7 +272,7 @@ const wedding = {};
 
 /** Refill `wedding` with another language (call before re-rendering). Returns the language actually used. */
 export function setLang(lang) {
-  const l = LANGS.includes(lang) ? lang : 'gu';
+  const l = LANGS.includes(lang) ? lang : 'en';
   for (const k of Object.keys(wedding)) delete wedding[k];
   Object.assign(wedding, buildContent(l));
   return l;
@@ -296,6 +296,7 @@ export function saveLang(lang) {
   }
 }
 
-setLang('gu');
+// the site opens in English (user, 29 Nov); ગુજરાતી is one tap away on the switch pill
+setLang('en');
 
 export default wedding;

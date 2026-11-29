@@ -172,6 +172,28 @@ html.cinema .cover-still { opacity: 0; }
 .cta:active { transform: scale(0.97); }
 html.pending-open .cta { transform: scale(0.97); filter: brightness(0.9); }
 
+/* ------------------------------------------------------------------ opening video (gate → doors → the couple)
+   9:16, fitted inside the screen: on tall phones the letterbox bars (11svh) cover the strips above and below, on wide
+   screens it plays pillarboxed. The glow covers the pass through the doorway (driven by the video's clock). */
+.opening-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 37;
+  display: grid;
+  place-items: center;
+  background: #0e0906;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.opening-stage video { width: 100%; height: 100%; object-fit: contain; }
+.opening-stage-glow {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: radial-gradient(70% 55% at 50% 52%, rgb(255 246 222 / 0.95) 0%, rgb(255 226 170 / 0.6) 55%, rgb(255 210 140 / 0) 100%);
+}
+
 /* ------------------------------------------------------------------ opening (fallback layers) + skip */
 .opening-glow {
   position: fixed;
